@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
-import { Clock, ChevronLeft, ChevronRight, Flag, AlertTriangle } from "lucide-react"
+import { Clock, ChevronLeft, ChevronRight, Flag, AlertTriangle, CalculatorIcon } from "lucide-react"
 import { generateRandomExam, calculateScore, type Question, type ExamSession } from "@/lib/questions"
+import Calculator from "@/components/calculator"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,19 +32,18 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
   const [startTime] = useState(new Date())
   const [showSubmitDialog, setShowSubmitDialog] = useState(false)
   const [showTimeWarning, setShowTimeWarning] = useState(false)
+  const [showCalculator, setShowCalculator] = useState(false)
 
   const currentQuestion = questions[currentQuestionIndex]
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100
   const answeredCount = Object.keys(answers).length
 
-  // Timer effect
   useEffect(() => {
     if (timeLeft <= 0) {
       handleSubmitExam()
       return
     }
 
-    // Show warning when 5 minutes left
     if (timeLeft === 5 * 60 && !showTimeWarning) {
       setShowTimeWarning(true)
     }
@@ -55,14 +55,12 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
     return () => clearInterval(timer)
   }, [timeLeft, showTimeWarning])
 
-  // Format time display
   const formatTime = (seconds: number) => {
     const minutes = Math.floor(seconds / 60)
     const remainingSeconds = seconds % 60
     return `${minutes.toString().padStart(2, "0")}:${remainingSeconds.toString().padStart(2, "0")}`
   }
 
-  // Handle answer selection
   const handleAnswerSelect = (optionIndex: number) => {
     setAnswers((prev) => ({
       ...prev,
@@ -70,7 +68,6 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
     }))
   }
 
-  // Navigation functions
   const goToNextQuestion = () => {
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1)
@@ -87,7 +84,6 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
     setCurrentQuestionIndex(index)
   }
 
-  // Submit exam
   const handleSubmitExam = useCallback(() => {
     const endTime = new Date()
     const timeSpent = Math.floor((endTime.getTime() - startTime.getTime()) / 1000)
@@ -103,7 +99,6 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
       timeSpent,
     }
 
-    // Save to localStorage for leaderboard
     const existingSessions = JSON.parse(localStorage.getItem("examSessions") || "[]")
     existingSessions.push(session)
     localStorage.setItem("examSessions", JSON.stringify(existingSessions))
@@ -111,7 +106,6 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
     onComplete(session)
   }, [questions, answers, startTime, onComplete])
 
-  // Get subject badge color
   const getSubjectColor = (subject: string) => {
     switch (subject) {
       case "english":
@@ -127,7 +121,6 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header with Timer and Progress */}
       <header className="bg-card border-b border-border sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
@@ -142,6 +135,15 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
             </div>
 
             <div className="flex items-center gap-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowCalculator(true)}
+                className="flex items-center gap-2"
+              >
+                <CalculatorIcon className="h-4 w-4" />
+                Calculator
+              </Button>
               <div className="text-sm text-muted-foreground">
                 Answered: {answeredCount}/{questions.length}
               </div>
@@ -164,7 +166,6 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
 
       <main className="max-w-4xl mx-auto px-4 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Question Panel */}
           <div className="lg:col-span-3">
             <Card>
               <CardHeader>
@@ -205,7 +206,6 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
                   ))}
                 </div>
 
-                {/* Navigation Buttons */}
                 <div className="flex items-center justify-between pt-4">
                   <Button variant="outline" onClick={goToPreviousQuestion} disabled={currentQuestionIndex === 0}>
                     <ChevronLeft className="h-4 w-4 mr-1" />
@@ -230,7 +230,6 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
             </Card>
           </div>
 
-          {/* Question Navigator */}
           <div className="lg:col-span-1">
             <Card className="sticky top-24">
               <CardHeader>
@@ -280,7 +279,8 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
         </div>
       </main>
 
-      {/* Time Warning Dialog */}
+      <Calculator isOpen={showCalculator} onClose={() => setShowCalculator(false)} />
+
       <AlertDialog open={showTimeWarning} onOpenChange={setShowTimeWarning}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -298,7 +298,6 @@ export default function ExamInterface({ onComplete, onBack }: ExamInterfaceProps
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Submit Confirmation Dialog */}
       <AlertDialog open={showSubmitDialog} onOpenChange={setShowSubmitDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
